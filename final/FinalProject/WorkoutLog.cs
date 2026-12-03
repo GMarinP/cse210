@@ -19,6 +19,8 @@ public class WorkoutLog
 
     public List<Workout> GetWorkouts()
     {
-        return workouts;
+        return new List<Workout>(workouts);
     }
+
+    public int GetTotalCalories() => workouts.Sum(workout => workout.GetCalories());
 }

@@ -14,4 +14,10 @@ public class StrengthWorkout : Workout
     {
         return sets * reps * 2;
     }
+
+    public override string GetSummary()
+    {
+        return $"Strength: {sets} sets x {reps} reps, {GetDuration()} minutes, " +
+               $"{CalculateCalories()} calories on {GetDate():d}.";
+    }
 }

@@ -12,4 +12,10 @@ public class RunningWorkout : Workout
     {
         return (int)(distance * 100);
     }
+
+    public override string GetSummary()
+    {
+        return $"Running: {distance:0.0} miles, {GetDuration()} minutes, " +
+               $"{CalculateCalories()} calories on {GetDate():d}.";
+    }
 }
