@@ -47,17 +47,26 @@ public class FitnessManager
             return;
         }
 
-        FitnessData data = new()
+        FitnessData data = new FitnessData();
+        data.Name = _user.GetName();
+        data.Age = _user.GetAge();
+        data.Weight = _user.GetWeight();
+
+        foreach (Goal goal in _user.GetGoals())
         {
-            Name = _user.GetName(), Age = _user.GetAge(), Weight = _user.GetWeight(),
-            Goals = _user.GetGoals().Select(goal => new GoalData
-            {
-                Type = goal.GetGoalType(), Target = goal.GetTargetValue(),
-                StartingValue = goal.GetStartingValue(), CurrentValue = goal.GetCurrentValue(),
-                CompletionMessagePending = goal.HasCompletionMessagePending()
-            }).ToList(),
-            Workouts = _workoutLog.GetWorkouts().Select(CreateWorkoutData).ToList()
-        };
+            GoalData goalData = new GoalData();
+            goalData.Type = goal.GetGoalType();
+            goalData.Target = goal.GetTargetValue();
+            goalData.StartingValue = goal.GetStartingValue();
+            goalData.CurrentValue = goal.GetCurrentValue();
+            goalData.CompletionMessagePending = goal.HasCompletionMessagePending();
+            data.Goals.Add(goalData);
+        }
+
+        foreach (Workout workout in _workoutLog.GetWorkouts())
+        {
+            data.Workouts.Add(CreateWorkoutData(workout));
+        }
         File.WriteAllText("fitness-data.json", JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }));
         Console.WriteLine("Data saved to fitness-data.json.");
     }
@@ -73,15 +82,16 @@ public class FitnessManager
         FitnessData data = JsonSerializer.Deserialize<FitnessData>(File.ReadAllText("fitness-data.json"));
         if (data == null) return;
         _user = new User(data.Name, data.Age, data.Weight);
-        List<Goal> loadedGoals = (data.Goals ?? new List<GoalData>()).Select(goal =>
+        List<Goal> loadedGoals = new List<Goal>();
+        foreach (GoalData goal in data.Goals)
         {
             Goal loadedGoal = new Goal(goal.Target, goal.Type, goal.StartingValue, goal.CurrentValue);
             loadedGoal.SetCompletionMessagePending(goal.CompletionMessagePending);
-            return loadedGoal;
-        }).ToList();
+            loadedGoals.Add(loadedGoal);
+        }
         _user.SetGoals(loadedGoals);
         _workoutLog.Clear();
-        foreach (WorkoutData savedWorkout in data.Workouts ?? new List<WorkoutData>())
+        foreach (WorkoutData savedWorkout in data.Workouts)
             _workoutLog.AddWorkout(CreateWorkout(savedWorkout));
         UpdateGoalProgress();
         Console.WriteLine("Saved profile, goal, and workouts loaded.");
@@ -100,12 +110,25 @@ public class FitnessManager
         string type = Console.ReadLine() ?? "1";
         DateTime date = ReadDate();
         int duration = ReadInt("Duration in minutes: ");
-        Workout workout = type switch
+        Workout workout;
+        if (type == "2")
         {
-            "2" => new CyclingWorkout(date, duration, ReadDouble("Distance in miles: "), ReadDouble("Speed in mph: ")),
-            "3" => new SwimmingWorkout(date, duration, ReadInt("Laps: "), ReadDouble("Pool length in meters: ")),
-            _ => new RunningWorkout(date, duration, ReadDouble("Distance in miles: "), ReadDouble("Average pace in minutes per mile: "))
-        };
+            double distance = ReadDouble("Distance in miles: ");
+            double speed = ReadDouble("Speed in mph: ");
+            workout = new CyclingWorkout(date, duration, distance, speed);
+        }
+        else if (type == "3")
+        {
+            int laps = ReadInt("Laps: ");
+            double poolLength = ReadDouble("Pool length in meters: ");
+            workout = new SwimmingWorkout(date, duration, laps, poolLength);
+        }
+        else
+        {
+            double distance = ReadDouble("Distance in miles: ");
+            double pace = ReadDouble("Average pace in minutes per mile: ");
+            workout = new RunningWorkout(date, duration, distance, pace);
+        }
         _workoutLog.AddWorkout(workout);
         Console.WriteLine($"Added: {workout.GetSummary()}");
     }
@@ -132,34 +155,80 @@ public class FitnessManager
 
     private void UpdateGoalProgress()
     {
-        if (_user == null) return;
+        if (_user == null)
+        {
+            return;
+        }
         foreach (Goal goal in _user.GetGoals())
         {
-            int value = goal.GetGoalType() switch
+            int value = 0;
+            if (goal.GetGoalType() == "calories")
             {
-                "calories" => _workoutLog.GetTotalCalories(),
-                "miles" => (int)_workoutLog.GetWorkouts().OfType<RunningWorkout>().Sum(workout => workout.GetDistance()),
-                _ => _workoutLog.GetWorkouts().Count
-            };
+                value = _workoutLog.GetTotalCalories();
+            }
+            else if (goal.GetGoalType() == "miles")
+            {
+                foreach (Workout workout in _workoutLog.GetWorkouts())
+                {
+                    RunningWorkout runningWorkout = workout as RunningWorkout;
+                    if (runningWorkout != null)
+                    {
+                        value += (int)runningWorkout.GetDistance();
+                    }
+                }
+            }
+            else
+            {
+                value = _workoutLog.GetWorkouts().Count;
+            }
+
             goal.UpdateProgress(value);
         }
     }
 
     private static WorkoutData CreateWorkoutData(Workout workout)
     {
-        WorkoutData data = new() { Type = workout.GetWorkoutType(), Date = workout.GetDate(), Duration = workout.GetDuration() };
-        if (workout is RunningWorkout running) { data.Distance = running.GetDistance(); data.Pace = running.GetAveragePace(); }
-        if (workout is CyclingWorkout cycling) { data.Distance = cycling.GetDistance(); data.Speed = cycling.GetSpeed(); }
-        if (workout is SwimmingWorkout swimming) { data.Laps = swimming.GetLaps(); data.PoolLength = swimming.GetPoolLength(); }
+        WorkoutData data = new WorkoutData();
+        data.Type = workout.GetWorkoutType();
+        data.Date = workout.GetDate();
+        data.Duration = workout.GetDuration();
+        RunningWorkout running = workout as RunningWorkout;
+        if (running != null)
+        {
+            data.Distance = running.GetDistance();
+            data.Pace = running.GetAveragePace();
+        }
+
+        CyclingWorkout cycling = workout as CyclingWorkout;
+        if (cycling != null)
+        {
+            data.Distance = cycling.GetDistance();
+            data.Speed = cycling.GetSpeed();
+        }
+
+        SwimmingWorkout swimming = workout as SwimmingWorkout;
+        if (swimming != null)
+        {
+            data.Laps = swimming.GetLaps();
+            data.PoolLength = swimming.GetPoolLength();
+        }
         return data;
     }
 
-    private static Workout CreateWorkout(WorkoutData data) => data.Type switch
+    private static Workout CreateWorkout(WorkoutData data)
     {
-        "Cycling" => new CyclingWorkout(data.Date, data.Duration, data.Distance, data.Speed),
-        "Swimming" => new SwimmingWorkout(data.Date, data.Duration, data.Laps, data.PoolLength),
-        _ => new RunningWorkout(data.Date, data.Duration, data.Distance, data.Pace)
-    };
+        if (data.Type == "Cycling")
+        {
+            return new CyclingWorkout(data.Date, data.Duration, data.Distance, data.Speed);
+        }
+
+        if (data.Type == "Swimming")
+        {
+            return new SwimmingWorkout(data.Date, data.Duration, data.Laps, data.PoolLength);
+        }
+
+        return new RunningWorkout(data.Date, data.Duration, data.Distance, data.Pace);
+    }
 
     private static DateTime ReadDate()
     {
@@ -194,8 +263,8 @@ public class FitnessManager
         public string Name { get; set; } = "Athlete";
         public int Age { get; set; }
         public double Weight { get; set; }
-        public List<GoalData> Goals { get; set; } = new();
-        public List<WorkoutData> Workouts { get; set; } = new();
+        public List<GoalData> Goals { get; set; } = new List<GoalData>();
+        public List<WorkoutData> Workouts { get; set; } = new List<WorkoutData>();
     }
 
     private class GoalData

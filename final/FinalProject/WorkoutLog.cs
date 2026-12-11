@@ -22,15 +22,61 @@ public class WorkoutLog
         return new List<Workout>(_workouts);
     }
 
-    public int GetTotalCalories() => _workouts.Sum(workout => workout.GetCalories());
+    public int GetTotalCalories()
+    {
+        int totalCalories = 0;
+        foreach (Workout workout in _workouts)
+        {
+            totalCalories += workout.GetCalories();
+        }
 
-    public int GetTotalDuration() => _workouts.Sum(workout => workout.GetDuration());
+        return totalCalories;
+    }
+
+    public int GetTotalDuration()
+    {
+        int totalDuration = 0;
+        foreach (Workout workout in _workouts)
+        {
+            totalDuration += workout.GetDuration();
+        }
+
+        return totalDuration;
+    }
 
     public string GetMostCommonWorkoutType()
     {
-        return _workouts.Count == 0 ? "None" : _workouts.GroupBy(workout => workout.GetWorkoutType())
-            .OrderByDescending(group => group.Count()).First().Key;
+        if (_workouts.Count == 0)
+        {
+            return "None";
+        }
+
+        string mostCommonType = _workouts[0].GetWorkoutType();
+        int highestCount = 0;
+        foreach (Workout workout in _workouts)
+        {
+            string workoutType = workout.GetWorkoutType();
+            int currentCount = 0;
+            foreach (Workout item in _workouts)
+            {
+                if (item.GetWorkoutType() == workoutType)
+                {
+                    currentCount++;
+                }
+            }
+
+            if (currentCount > highestCount)
+            {
+                highestCount = currentCount;
+                mostCommonType = workoutType;
+            }
+        }
+
+        return mostCommonType;
     }
 
-    public void Clear() => _workouts.Clear();
+    public void Clear()
+    {
+        _workouts.Clear();
+    }
 }

@@ -39,23 +39,30 @@ public class Goal
 
     public string GetSummary()
     {
-        string description = _goalType switch
-        {
-            "miles" => "running miles this month",
-            "calories" => "calories burned",
-            _ => "workouts this week"
-        };
+        string description = GetGoalDescription();
         return $"Goal: {_targetValue} {description} ({_currentValue}/{_targetValue}) - " +
                (IsCompleted() ? "completed" : "in progress");
     }
 
-    public string GetGoalType() => _goalType;
+    public string GetGoalType()
+    {
+        return _goalType;
+    }
 
-    public int GetTargetValue() => _targetValue;
+    public int GetTargetValue()
+    {
+        return _targetValue;
+    }
 
-    public int GetCurrentValue() => _currentValue;
+    public int GetCurrentValue()
+    {
+        return _currentValue;
+    }
 
-    public int GetStartingValue() => _startingValue;
+    public int GetStartingValue()
+    {
+        return _startingValue;
+    }
 
     public string ConsumeCompletionMessage()
     {
@@ -66,14 +73,28 @@ public class Goal
         return $"Congratulations! You completed your goal of {_targetValue} {GetGoalDescription()}!";
     }
 
-    public bool HasCompletionMessagePending() => _completionMessagePending;
-
-    public void SetCompletionMessagePending(bool pending) => _completionMessagePending = pending;
-
-    private string GetGoalDescription() => _goalType switch
+    public bool HasCompletionMessagePending()
     {
-        "miles" => "running miles this month",
-        "calories" => "calories burned",
-        _ => "workouts this week"
-    };
+        return _completionMessagePending;
+    }
+
+    public void SetCompletionMessagePending(bool pending)
+    {
+        _completionMessagePending = pending;
+    }
+
+    private string GetGoalDescription()
+    {
+        if (_goalType == "miles")
+        {
+            return "running miles this month";
+        }
+
+        if (_goalType == "calories")
+        {
+            return "calories burned";
+        }
+
+        return "workouts this week";
+    }
 }

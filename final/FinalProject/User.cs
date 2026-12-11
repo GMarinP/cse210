@@ -3,7 +3,7 @@ public class User
     private string _name;
     private int _age;
     private double _weight;
-    private List<Goal> _goals = new();
+    private List<Goal> _goals = new List<Goal>();
 
     public User(string name, int age, double weight)
     {
@@ -15,12 +15,16 @@ public class User
     public void SetGoal(WorkoutLog workoutLog)
     {
         Console.WriteLine("Goal type: 1. Workouts per week  2. Running miles per month  3. Calories burned");
-        string goalType = Console.ReadLine() switch
+        string choice = Console.ReadLine();
+        string goalType = "workouts";
+        if (choice == "2")
         {
-            "2" => "miles",
-            "3" => "calories",
-            _ => "workouts"
-        };
+            goalType = "miles";
+        }
+        else if (choice == "3")
+        {
+            goalType = "calories";
+        }
         int targetValue = ReadInt("Target value: ");
         int startingValue = workoutLog == null ? 0 : GetMetric(workoutLog, goalType);
         _goals.Add(new Goal(targetValue, goalType, startingValue));
@@ -37,31 +41,83 @@ public class User
             Console.WriteLine(goal.GetSummary());
     }
 
-    public List<Goal> GetGoals() => new(_goals);
+    public List<Goal> GetGoals()
+    {
+        return new List<Goal>(_goals);
+    }
 
-    public List<Goal> GetActiveGoals() => _goals.Where(goal => !goal.IsCompleted()).ToList();
+    public List<Goal> GetActiveGoals()
+    {
+        List<Goal> activeGoals = new List<Goal>();
+        foreach (Goal goal in _goals)
+        {
+            if (!goal.IsCompleted())
+            {
+                activeGoals.Add(goal);
+            }
+        }
 
-    public List<string> ConsumeCompletionMessages() => _goals
-        .Select(goal => goal.ConsumeCompletionMessage())
-        .Where(message => !string.IsNullOrWhiteSpace(message))
-        .ToList();
+        return activeGoals;
+    }
 
-    public string GetName() => _name;
+    public List<string> ConsumeCompletionMessages()
+    {
+        List<string> messages = new List<string>();
+        foreach (Goal goal in _goals)
+        {
+            string message = goal.ConsumeCompletionMessage();
+            if (!string.IsNullOrWhiteSpace(message))
+            {
+                messages.Add(message);
+            }
+        }
 
-    public int GetAge() => _age;
+        return messages;
+    }
 
-    public double GetWeight() => _weight;
+    public string GetName()
+    {
+        return _name;
+    }
 
-    public void SetGoals(IEnumerable<Goal> savedGoals) => _goals = savedGoals.ToList();
+    public int GetAge()
+    {
+        return _age;
+    }
+
+    public double GetWeight()
+    {
+        return _weight;
+    }
+
+    public void SetGoals(List<Goal> savedGoals)
+    {
+        _goals = new List<Goal>(savedGoals);
+    }
 
     private static int GetMetric(WorkoutLog workoutLog, string goalType)
     {
-        return goalType switch
+        if (goalType == "calories")
         {
-            "calories" => workoutLog.GetTotalCalories(),
-            "miles" => (int)workoutLog.GetWorkouts().OfType<RunningWorkout>().Sum(workout => workout.GetDistance()),
-            _ => workoutLog.GetWorkouts().Count
-        };
+            return workoutLog.GetTotalCalories();
+        }
+
+        if (goalType == "miles")
+        {
+            int miles = 0;
+            foreach (Workout workout in workoutLog.GetWorkouts())
+            {
+                RunningWorkout runningWorkout = workout as RunningWorkout;
+                if (runningWorkout != null)
+                {
+                    miles += (int)runningWorkout.GetDistance();
+                }
+            }
+
+            return miles;
+        }
+
+        return workoutLog.GetWorkouts().Count;
     }
 
     private static int ReadInt(string prompt)

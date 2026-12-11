@@ -21,18 +21,30 @@ public class Workout
         return _caloriesBurned;
     }
 
-    public DateTime GetDate() => _date;
+    public DateTime GetDate()
+    {
+        return _date;
+    }
 
-    public int GetDuration() => _duration;
+    public int GetDuration()
+    {
+        return _duration;
+    }
 
     public int GetCalories()
     {
         return CalculateCalories();
     }
 
-    public virtual string GetWorkoutType() => "Workout";
+    public virtual string GetWorkoutType()
+    {
+        return "Workout";
+    }
 
-    public virtual string GetExerciseData() => string.Empty;
+    public virtual string GetExerciseData()
+    {
+        return string.Empty;
+    }
 }
 
 public class RunningWorkout : Workout
@@ -63,13 +75,25 @@ public class RunningWorkout : Workout
                $"{CalculateCalories()} calories on {GetDate():d}.";
     }
 
-    public override string GetWorkoutType() => "Running";
+    public override string GetWorkoutType()
+    {
+        return "Running";
+    }
 
-    public override string GetExerciseData() => $"Distance: {_distance:0.0} miles; Average pace: {_averagePace:0.0} min/mile";
+    public override string GetExerciseData()
+    {
+        return $"Distance: {_distance:0.0} miles; Average pace: {_averagePace:0.0} min/mile";
+    }
 
-    public double GetDistance() => _distance;
+    public double GetDistance()
+    {
+        return _distance;
+    }
 
-    public double GetAveragePace() => _averagePace;
+    public double GetAveragePace()
+    {
+        return _averagePace;
+    }
 }
 
 public class CyclingWorkout : Workout
@@ -100,13 +124,25 @@ public class CyclingWorkout : Workout
                $"{CalculateCalories()} calories on {GetDate():d}.";
     }
 
-    public override string GetWorkoutType() => "Cycling";
+    public override string GetWorkoutType()
+    {
+        return "Cycling";
+    }
 
-    public override string GetExerciseData() => $"Distance: {_distance:0.0} miles; Speed: {_speed:0.0} mph";
+    public override string GetExerciseData()
+    {
+        return $"Distance: {_distance:0.0} miles; Speed: {_speed:0.0} mph";
+    }
 
-    public double GetDistance() => _distance;
+    public double GetDistance()
+    {
+        return _distance;
+    }
 
-    public double GetSpeed() => _speed;
+    public double GetSpeed()
+    {
+        return _speed;
+    }
 }
 
 public class SwimmingWorkout : Workout
@@ -132,11 +168,23 @@ public class SwimmingWorkout : Workout
                $"{GetDuration()} minutes, {CalculateCalories()} calories on {GetDate():d}.";
     }
 
-    public override string GetWorkoutType() => "Swimming";
+    public override string GetWorkoutType()
+    {
+        return "Swimming";
+    }
 
-    public override string GetExerciseData() => $"Laps: {_laps}; Pool length: {_poolLength:0.0} meters";
+    public override string GetExerciseData()
+    {
+        return $"Laps: {_laps}; Pool length: {_poolLength:0.0} meters";
+    }
 
-    public int GetLaps() => _laps;
+    public int GetLaps()
+    {
+        return _laps;
+    }
 
-    public double GetPoolLength() => _poolLength;
+    public double GetPoolLength()
+    {
+        return _poolLength;
+    }
 }
