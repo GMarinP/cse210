@@ -1,21 +1,23 @@
 public class ProgressTracker
 {
-    private int totalWorkouts;
-    private int totalCalories;
+    private int _totalWorkouts;
+    private int _totalCalories;
+    private int _totalMinutes;
 
     public ProgressTracker()
     {
-        totalWorkouts = 0;
+        _totalWorkouts = 0;
     }
 
     public void CalculateProgress(WorkoutLog workoutLog)
     {
-        totalWorkouts = workoutLog.GetWorkouts().Count;
-        totalCalories = workoutLog.GetTotalCalories();
+        _totalWorkouts = workoutLog.GetWorkouts().Count;
+        _totalCalories = workoutLog.GetTotalCalories();
+        _totalMinutes = workoutLog.GetTotalDuration();
     }
 
     public string GetStatistics()
     {
-        return $"Total workouts: {totalWorkouts}\nTotal calories: {totalCalories}";
+        return $"Total workouts: {_totalWorkouts}\nTotal time exercised: {_totalMinutes} minutes\nTotal calories: {_totalCalories}";
     }
 }

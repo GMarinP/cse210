@@ -1,113 +1,172 @@
+using System.Text.Json;
+
 public class FitnessManager
 {
-    private User user;
-    private WorkoutLog workoutLog;
-    private ProgressTracker progressTracker;
-    private ReportGenerator reportGenerator;
+    private User _user;
+    private WorkoutLog _workoutLog;
+    private ProgressTracker _progressTracker;
+    private ReportGenerator _reportGenerator;
 
     public FitnessManager()
     {
-        workoutLog = new WorkoutLog();
-        progressTracker = new ProgressTracker();
-        reportGenerator = new ReportGenerator(workoutLog);
+        _workoutLog = new WorkoutLog();
+        _progressTracker = new ProgressTracker();
+        _reportGenerator = new ReportGenerator(_workoutLog);
     }
 
     public void StartProgram()
     {
         Console.WriteLine("Welcome to Personal Fitness Tracker!");
         CreateUser();
-
         bool running = true;
         while (running)
         {
-            Console.WriteLine("\n1. Set goal\n2. Add workout\n3. View progress\n4. View report\n5. Save data\n6. Load data\n7. Exit");
+            Console.WriteLine("\n1. Set goal\n2. Add workout\n3. View progress\n4. View report\n5. Export report\n6. Save data\n7. Load data\n8. Exit");
             Console.Write("Choose an option: ");
             switch (Console.ReadLine())
             {
-                case "1": user.SetGoal(); break;
-                case "2": AddWorkout(); break;
+                case "1": _user.SetGoal(_workoutLog); UpdateGoalProgress(); break;
+                case "2": AddWorkout(); UpdateGoalProgress(); break;
                 case "3": ViewProgress(); break;
-                case "4": Console.WriteLine(reportGenerator.GenerateReport()); break;
-                case "5": SaveData(); break;
-                case "6": LoadData(); break;
-                case "7": running = false; break;
-                default: Console.WriteLine("Please choose an option from 1 to 7."); break;
+                case "4": ShowReport(); break;
+                case "5": ExportReport(); break;
+                case "6": SaveData(); break;
+                case "7": LoadData(); break;
+                case "8": running = false; break;
+                default: Console.WriteLine("Please choose an option from 1 to 8."); break;
             }
         }
-
         Console.WriteLine("Thanks for using Personal Fitness Tracker!");
     }
 
     public void SaveData()
     {
-        List<string> lines = new() { user.GetName() };
-        lines.AddRange(workoutLog.GetWorkouts().Select(workout =>
-            $"{workout.GetType().Name}|{workout.GetDate():O}|{workout.GetDuration()}|{workout.GetCalories()}"));
-        File.WriteAllLines("fitness-data.txt", lines);
-        Console.WriteLine("Data saved to fitness-data.txt.");
+        if (_user == null)
+        {
+            Console.WriteLine("Create a user before saving data.");
+            return;
+        }
+
+        FitnessData data = new()
+        {
+            Name = _user.GetName(), Age = _user.GetAge(), Weight = _user.GetWeight(),
+            Goals = _user.GetGoals().Select(goal => new GoalData
+            {
+                Type = goal.GetGoalType(), Target = goal.GetTargetValue(),
+                StartingValue = goal.GetStartingValue(), CurrentValue = goal.GetCurrentValue(),
+                CompletionMessagePending = goal.HasCompletionMessagePending()
+            }).ToList(),
+            Workouts = _workoutLog.GetWorkouts().Select(CreateWorkoutData).ToList()
+        };
+        File.WriteAllText("fitness-data.json", JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }));
+        Console.WriteLine("Data saved to fitness-data.json.");
     }
 
     public void LoadData()
     {
-        if (!File.Exists("fitness-data.txt"))
+        if (!File.Exists("fitness-data.json"))
         {
             Console.WriteLine("No saved data was found.");
             return;
         }
 
-        string[] lines = File.ReadAllLines("fitness-data.txt");
-        foreach (string line in lines.Skip(1))
+        FitnessData data = JsonSerializer.Deserialize<FitnessData>(File.ReadAllText("fitness-data.json"));
+        if (data == null) return;
+        _user = new User(data.Name, data.Age, data.Weight);
+        List<Goal> loadedGoals = (data.Goals ?? new List<GoalData>()).Select(goal =>
         {
-            string[] parts = line.Split('|');
-            if (parts.Length < 4 || !DateTime.TryParse(parts[1], out DateTime date) ||
-                !int.TryParse(parts[2], out int duration))
-                continue;
-
-            Workout workout = parts[0] switch
-            {
-                nameof(RunningWorkout) => new RunningWorkout(date, duration, int.Parse(parts[3]) / 100.0),
-                nameof(CyclingWorkout) => new CyclingWorkout(date, duration, int.Parse(parts[3]) / 50.0),
-                _ => new StrengthWorkout(date, duration, 1, int.Parse(parts[3]) / 2)
-            };
-            workoutLog.AddWorkout(workout);
-        }
-        Console.WriteLine("Saved workouts loaded.");
+            Goal loadedGoal = new Goal(goal.Target, goal.Type, goal.StartingValue, goal.CurrentValue);
+            loadedGoal.SetCompletionMessagePending(goal.CompletionMessagePending);
+            return loadedGoal;
+        }).ToList();
+        _user.SetGoals(loadedGoals);
+        _workoutLog.Clear();
+        foreach (WorkoutData savedWorkout in data.Workouts ?? new List<WorkoutData>())
+            _workoutLog.AddWorkout(CreateWorkout(savedWorkout));
+        UpdateGoalProgress();
+        Console.WriteLine("Saved profile, goal, and workouts loaded.");
     }
 
     private void CreateUser()
     {
         Console.Write("Your name: ");
         string name = Console.ReadLine() ?? "Athlete";
-        user = new User(name, ReadInt("Your age: "), ReadDouble("Your weight: "));
+        _user = new User(name, ReadInt("Your age: "), ReadDouble("Your weight in pounds: "));
     }
 
     private void AddWorkout()
     {
-        Console.WriteLine("Workout type: 1. Running  2. Cycling  3. Strength");
+        Console.WriteLine("Workout type: 1. Running  2. Cycling  3. Swimming");
         string type = Console.ReadLine() ?? "1";
+        DateTime date = ReadDate();
         int duration = ReadInt("Duration in minutes: ");
         Workout workout = type switch
         {
-            "2" => new CyclingWorkout(DateTime.Today, duration, ReadDouble("Distance in miles: ")),
-            "3" => new StrengthWorkout(DateTime.Today, duration, ReadInt("Sets: "), ReadInt("Reps per set: ")),
-            _ => new RunningWorkout(DateTime.Today, duration, ReadDouble("Distance in miles: "))
+            "2" => new CyclingWorkout(date, duration, ReadDouble("Distance in miles: "), ReadDouble("Speed in mph: ")),
+            "3" => new SwimmingWorkout(date, duration, ReadInt("Laps: "), ReadDouble("Pool length in meters: ")),
+            _ => new RunningWorkout(date, duration, ReadDouble("Distance in miles: "), ReadDouble("Average pace in minutes per mile: "))
         };
-        workoutLog.AddWorkout(workout);
+        _workoutLog.AddWorkout(workout);
         Console.WriteLine($"Added: {workout.GetSummary()}");
     }
 
     private void ViewProgress()
     {
-        progressTracker.CalculateProgress(workoutLog);
-        Console.WriteLine(progressTracker.GetStatistics());
-        user.ViewProgress();
-        if (user.GetGoal() != null)
+        UpdateGoalProgress();
+        _progressTracker.CalculateProgress(_workoutLog);
+        Console.WriteLine(_progressTracker.GetStatistics());
+        _user.ViewProgress();
+    }
+
+    private void ShowReport()
+    {
+        List<string> completionMessages = _user.ConsumeCompletionMessages();
+        Console.WriteLine(_reportGenerator.GenerateReport(_user.GetActiveGoals(), completionMessages));
+    }
+
+    private void ExportReport()
+    {
+        List<string> completionMessages = _user.ConsumeCompletionMessages();
+        Console.WriteLine($"Report exported to {_reportGenerator.ExportSummary(_user.GetActiveGoals(), completionMessages)}");
+    }
+
+    private void UpdateGoalProgress()
+    {
+        if (_user == null) return;
+        foreach (Goal goal in _user.GetGoals())
         {
-            int value = user.GetGoal().GetGoalType().Equals("calories", StringComparison.OrdinalIgnoreCase)
-                ? workoutLog.GetTotalCalories() : workoutLog.GetWorkouts().Count;
-            user.GetGoal().UpdateProgress(value);
-            Console.WriteLine(user.GetGoal().GetSummary());
+            int value = goal.GetGoalType() switch
+            {
+                "calories" => _workoutLog.GetTotalCalories(),
+                "miles" => (int)_workoutLog.GetWorkouts().OfType<RunningWorkout>().Sum(workout => workout.GetDistance()),
+                _ => _workoutLog.GetWorkouts().Count
+            };
+            goal.UpdateProgress(value);
         }
+    }
+
+    private static WorkoutData CreateWorkoutData(Workout workout)
+    {
+        WorkoutData data = new() { Type = workout.GetWorkoutType(), Date = workout.GetDate(), Duration = workout.GetDuration() };
+        if (workout is RunningWorkout running) { data.Distance = running.GetDistance(); data.Pace = running.GetAveragePace(); }
+        if (workout is CyclingWorkout cycling) { data.Distance = cycling.GetDistance(); data.Speed = cycling.GetSpeed(); }
+        if (workout is SwimmingWorkout swimming) { data.Laps = swimming.GetLaps(); data.PoolLength = swimming.GetPoolLength(); }
+        return data;
+    }
+
+    private static Workout CreateWorkout(WorkoutData data) => data.Type switch
+    {
+        "Cycling" => new CyclingWorkout(data.Date, data.Duration, data.Distance, data.Speed),
+        "Swimming" => new SwimmingWorkout(data.Date, data.Duration, data.Laps, data.PoolLength),
+        _ => new RunningWorkout(data.Date, data.Duration, data.Distance, data.Pace)
+    };
+
+    private static DateTime ReadDate()
+    {
+        Console.Write("Date (yyyy-MM-dd, blank for today): ");
+        string input = Console.ReadLine();
+        return string.IsNullOrWhiteSpace(input) ? DateTime.Today :
+            DateTime.TryParse(input, out DateTime date) ? date : DateTime.Today;
     }
 
     private static int ReadInt(string prompt)
@@ -128,5 +187,35 @@ public class FitnessManager
             if (double.TryParse(Console.ReadLine(), out double value) && value >= 0) return value;
             Console.WriteLine("Please enter a non-negative number.");
         }
+    }
+
+    private class FitnessData
+    {
+        public string Name { get; set; } = "Athlete";
+        public int Age { get; set; }
+        public double Weight { get; set; }
+        public List<GoalData> Goals { get; set; } = new();
+        public List<WorkoutData> Workouts { get; set; } = new();
+    }
+
+    private class GoalData
+    {
+        public string Type { get; set; } = "workouts";
+        public int Target { get; set; }
+        public int StartingValue { get; set; }
+        public int CurrentValue { get; set; }
+        public bool CompletionMessagePending { get; set; }
+    }
+
+    private class WorkoutData
+    {
+        public string Type { get; set; } = "Running";
+        public DateTime Date { get; set; }
+        public int Duration { get; set; }
+        public double Distance { get; set; }
+        public double Pace { get; set; }
+        public double Speed { get; set; }
+        public int Laps { get; set; }
+        public double PoolLength { get; set; }
     }
 }

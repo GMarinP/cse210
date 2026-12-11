@@ -1,0 +1,43 @@
+{
+  "Name": "Giovanna",
+  "Age": 22,
+  "Weight": 138,
+  "GoalType": "calories",
+  "GoalTarget": 1000,
+  "GoalCurrent": 926,
+  "Workouts": [
+    {
+      "Type": "Strength",
+      "Date": "2026-12-10T00:00:00",
+      "Duration": 43,
+      "Distance": 0,
+      "Pace": 0,
+      "Speed": 0,
+      "Sets": 3,
+      "Reps": 12,
+      "WeightLifted": 60
+    },
+    {
+      "Type": "Running",
+      "Date": "2026-12-10T00:00:00-07:00",
+      "Duration": 20,
+      "Distance": 2.1,
+      "Pace": 7.3,
+      "Speed": 0,
+      "Sets": 0,
+      "Reps": 0,
+      "WeightLifted": 0
+    },
+    {
+      "Type": "Cycling",
+      "Date": "2026-12-10T00:00:00-07:00",
+      "Duration": 15,
+      "Distance": 10,
+      "Pace": 0,
+      "Speed": 10,
+      "Sets": 0,
+      "Reps": 0,
+      "WeightLifted": 0
+    }
+  ]
+}
